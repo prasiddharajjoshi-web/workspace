@@ -349,96 +349,176 @@ HTML_UI = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>workspace — AI + VS Code Bridge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0d1117;
-      --panel: #161b22;
-      --border: #30363d;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --accent: #2f81f7;
-      --green: #238636;
-      --red: #da3633;
-      --code-bg: #090c10;
+      --bg: #ffffff;
+      --surface: #f5f6f8;
+      --hover: #eceef2;
+      --border: #e2e5ea;
+      --text: #15181f;
+      --muted: #667085;
+      --accent: #3d3df5;
+      --accent-soft: #eeefff;
+      --green: #0b7a4b;
+      --red: #c9342f;
+      --code-bg: #f6f7f9;
+      --display: "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif;
+      --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #cfd4dc transparent; }
     body {
-      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column;
+      margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text);
+      height: 100dvh; display: flex; flex-direction: column; -webkit-font-smoothing: antialiased;
     }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Header */
     header {
-      background: var(--panel); border-bottom: 1px solid var(--border);
-      padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      background: var(--bg); border-bottom: 1px solid var(--border);
+      padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
     }
-    .brand { font-weight: 700; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .wordmark { font-family: var(--display); font-weight: 800; font-size: 1.3rem; letter-spacing: -0.03em; }
     .badge {
-      font-size: 0.75rem; background: #1f2937; color: #79c0ff; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border);
+      font-family: var(--mono); font-size: 0.74rem; background: var(--surface); color: var(--muted);
+      padding: 3px 9px; border-radius: 6px; border: 1px solid var(--border);
     }
-    .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* Form controls */
     select, button, input, textarea {
-      background: var(--bg); color: var(--text); border: 1px solid var(--border);
-      border-radius: 6px; padding: 6px 10px; font-size: 0.85rem;
+      font-family: var(--sans); font-size: 0.88rem; color: var(--text); background: var(--bg);
+      border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px;
     }
-    button { cursor: pointer; font-weight: 500; }
-    button:hover { border-color: var(--accent); }
+    select { padding-right: 8px; }
+    input:focus, textarea:focus, select:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+    button { cursor: pointer; font-weight: 500; transition: background 0.15s, border-color 0.15s; }
+    button:hover { background: var(--hover); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
     button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    button.success { background: var(--green); border-color: var(--green); color: #fff; }
+    button.primary:hover { background: #2f2fd8; border-color: #2f2fd8; }
+    button.success { background: var(--text); border-color: var(--text); color: #fff; }
+    button.success:hover { background: #2b303b; border-color: #2b303b; }
     button.danger { background: var(--red); border-color: var(--red); color: #fff; }
-    main { flex: 1; display: flex; overflow: hidden; }
+    button.mini { padding: 2px 8px; font-size: 0.74rem; border-radius: 6px; }
+    .sidebar-toggle { display: none; }
+
+    /* Layout */
+    main { flex: 1; display: flex; overflow: hidden; position: relative; }
     aside {
-      width: 260px; background: var(--panel); border-right: 1px solid var(--border);
+      width: 280px; background: var(--surface); border-right: 1px solid var(--border);
       display: flex; flex-direction: column; overflow: hidden;
     }
     .aside-header {
-      padding: 10px 12px; font-size: 0.8rem; font-weight: 600; color: var(--muted);
-      border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 14px 10px; font-family: var(--display); font-size: 0.95rem; font-weight: 700;
+      letter-spacing: -0.01em; display: flex; justify-content: space-between; align-items: center;
     }
-    .file-list { flex: 1; overflow-y: auto; padding: 6px; }
+    .file-list { flex: 1; overflow-y: auto; padding: 0 8px 10px; }
     .file-item {
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      padding: 6px 8px; border-radius: 6px; font-size: 0.8rem; cursor: pointer;
+      padding: 5px 8px; border-radius: 6px; font-family: var(--mono); font-size: 0.76rem; cursor: pointer;
     }
-    .file-item:hover { background: #1f242c; }
-    .file-item label { display: flex; align-items: center; gap: 6px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-    .chat-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-    #messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .file-item:hover { background: var(--hover); }
+    .file-item:has(input:checked) { background: var(--accent-soft); }
+    .file-item label { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; cursor: pointer; }
+    .file-item label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-item input { accent-color: var(--accent); margin: 0; padding: 0; }
+    .file-item button { opacity: 0; }
+    .file-item:hover button, .file-item button:focus-visible { opacity: 1; }
+
+    /* Chat */
+    .chat-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+    #messages {
+      flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 16px;
+      padding: 28px max(16px, calc((100% - 780px) / 2));
+    }
+    #messages:empty::before {
+      content: "What should we change?";
+      margin-top: 14vh; font-family: var(--display); font-weight: 800;
+      font-size: clamp(2rem, 6vw, 3rem); line-height: 1.05; letter-spacing: -0.035em;
+    }
+    #messages:empty::after {
+      content: "Tick files in the sidebar to send them along as context, then describe the edit you want.";
+      color: var(--muted); max-width: 38ch; line-height: 1.55;
+    }
     .msg {
-      max-width: 860px; padding: 12px 14px; border-radius: 10px; line-height: 1.5; font-size: 0.92rem;
-      border: 1px solid var(--border); white-space: pre-wrap; word-break: break-word;
+      padding: 12px 16px; line-height: 1.6; font-size: 0.95rem;
+      white-space: pre-wrap; word-break: break-word;
     }
-    .msg.user { align-self: flex-end; background: #162436; border-color: #26466d; }
-    .msg.assistant { align-self: flex-start; background: var(--panel); width: 100%; }
+    .msg.user {
+      align-self: flex-end; max-width: 82%; background: var(--text); color: #fff;
+      border-radius: 16px 16px 4px 16px;
+    }
+    .msg.assistant {
+      align-self: flex-start; width: 100%; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 16px 16px 16px 4px;
+    }
     .edit-card {
-      margin-top: 10px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+      margin-top: 12px; background: var(--code-bg); border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; white-space: normal;
     }
-    .edit-card-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; font-family: monospace; font-size: 0.82rem; }
-    pre { margin: 0; overflow-x: auto; font-size: 0.8rem; max-height: 220px; }
+    .edit-card-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 8px 8px 12px;
+      background: var(--bg); border-bottom: 1px solid var(--border);
+      font-family: var(--mono); font-size: 0.78rem; font-weight: 500;
+    }
+    .edit-card-header button { padding: 5px 10px; font-size: 0.78rem; }
+    pre {
+      margin: 0; padding: 12px; overflow: auto; max-height: 240px;
+      font-family: var(--mono); font-size: 0.78rem; line-height: 1.55; white-space: pre;
+    }
+
+    /* Composer */
     .composer {
-      border-top: 1px solid var(--border); background: var(--panel); padding: 10px 14px; display: flex; gap: 8px; align-items: flex-end;
+      background: var(--bg); padding: 12px max(16px, calc((100% - 780px) / 2)) 18px;
+      display: flex; gap: 10px; align-items: flex-end;
     }
-    .composer textarea { flex: 1; resize: none; min-height: 44px; max-height: 140px; font-family: inherit; }
+    .composer textarea {
+      flex: 1; resize: none; min-height: 48px; max-height: 150px; font-size: 0.95rem;
+      border-radius: 12px; padding: 12px 14px; box-shadow: 0 1px 2px rgba(21, 24, 31, 0.06);
+    }
+    .composer button { height: 48px; border-radius: 12px; padding: 0 22px; font-weight: 600; }
+
+    /* Git modal */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+      position: fixed; inset: 0; background: rgba(21, 24, 31, 0.32); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
     .modal {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; max-width: 520px; width: 100%; padding: 18px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 14px; max-width: 520px; width: 100%;
+      padding: 22px; box-shadow: 0 24px 60px rgba(21, 24, 31, 0.18);
     }
-    .modal h3 { margin-top: 0; }
-    .git-box { background: var(--code-bg); border: 1px solid var(--border); padding: 10px; border-radius: 6px; font-family: monospace; font-size: 0.8rem; max-height: 180px; overflow-y: auto; white-space: pre-wrap; margin: 10px 0; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    .modal h3 { margin: 0 0 4px; font-family: var(--display); font-size: 1.25rem; letter-spacing: -0.02em; }
+    .git-box {
+      background: var(--code-bg); border: 1px solid var(--border); padding: 10px 12px; border-radius: 8px;
+      font-family: var(--mono); font-size: 0.78rem; line-height: 1.55; max-height: 180px; overflow-y: auto;
+      white-space: pre-wrap; margin: 12px 0;
+    }
+    .modal input[type="text"] { padding: 10px 12px; }
+    .push-text { margin: 0 0 10px; font-weight: 600; color: var(--accent); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
     @media (max-width: 768px) {
-      aside { display: none; position: fixed; inset: 52px 0 0 0; width: 100%; z-index: 40; }
+      .sidebar-toggle { display: inline-block; }
+      aside { display: none; position: absolute; inset: 0; width: 100%; z-index: 40; border-right: 0; }
       aside.open { display: flex; }
+      .file-item button { opacity: 1; }
+      select, input, textarea { font-size: 16px; }
+      .msg.user { max-width: 92%; }
     }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <button onclick="toggleSidebar()" title="Toggle Files">Files</button>
-      <span>workspace</span>
+      <button class="sidebar-toggle" onclick="toggleSidebar()" title="Toggle files">Files</button>
+      <span class="wordmark">workspace</span>
       <span class="badge" id="projectBadge">loading...</span>
     </div>
     <div class="controls">
@@ -448,16 +528,16 @@ HTML_UI = r"""<!DOCTYPE html>
         <option value="zai">Z.ai</option>
       </select>
       <select id="modelSelect"></select>
-      <button onclick="openVSCode('.')">Open VS Code</button>
-      <button class="success" onclick="openGitModal()">Git Commit / Push</button>
+      <button onclick="openVSCode('.')">Open in VS Code</button>
+      <button class="success" onclick="openGitModal()">Commit &amp; push</button>
     </div>
   </header>
 
   <main>
     <aside id="sidebar">
       <div class="aside-header">
-        <span>CONTEXT FILES</span>
-        <button onclick="loadFiles()" style="padding:2px 6px;font-size:0.75rem;">Refresh</button>
+        <span>Context files</span>
+        <button class="mini" onclick="loadFiles()">Refresh</button>
       </div>
       <div class="file-list" id="fileList"></div>
     </aside>
@@ -474,21 +554,21 @@ HTML_UI = r"""<!DOCTYPE html>
   <!-- Git Commit & Push Confirmation Modal -->
   <div class="modal-backdrop" id="gitModal">
     <div class="modal">
-      <h3 id="gitModalTitle">Git Changes</h3>
+      <h3 id="gitModalTitle">Git changes</h3>
       <div class="git-box" id="gitStatusBox">Checking repository...</div>
       <div id="commitForm">
         <input type="text" id="commitMsgInput" placeholder="Commit message (e.g., feat: update handler)" style="width:100%;" />
         <div class="modal-actions">
           <button onclick="closeGitModal()">Cancel</button>
-          <button class="primary" onclick="commitChanges()">Commit Locally</button>
+          <button class="primary" onclick="commitChanges()">Commit locally</button>
         </div>
       </div>
-      <div id="pushConfirmBox" style="display:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
-        <p style="margin:0 0 10px 0; font-weight:600; color:#79c0ff;" id="pushPromptText">
+      <div id="pushConfirmBox" style="display:none; margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
+        <p class="push-text" id="pushPromptText">
           Committed locally. Do you want to git push to remote now?
         </p>
         <div class="modal-actions">
-          <button onclick="closeGitModal()">No, Keep Local</button>
+          <button onclick="closeGitModal()">No, keep local</button>
           <button class="success" onclick="confirmGitPush()">Yes, git push</button>
         </div>
       </div>
@@ -560,7 +640,7 @@ HTML_UI = r"""<!DOCTYPE html>
             <input type="checkbox" ${checked} onchange="toggleFile('${f}', this.checked)" />
             <span>${f}</span>
           </label>
-          <button style="padding:2px 6px;font-size:0.7rem;" onclick="openVSCode('${f}')" title="Open in PC VS Code">VS</button>
+          <button class="mini" onclick="openVSCode('${f}')" title="Open in PC VS Code">VS</button>
         `;
         list.appendChild(row);
       });
